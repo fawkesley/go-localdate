@@ -154,6 +154,38 @@ func TestLocalDate(t *testing.T) {
 
 			assert.Equal(t, true, ld.IsZero())
 		})
+
+		t.Run("from string", func(t *testing.T) {
+			ld := &LocalDate{}
+			err := ld.Scan("2024-05-08")
+			assert.NoError(t, err)
+
+			assert.Equal(t, NewLocalDate(2024, 5, 8), *ld)
+		})
+
+		t.Run("from []byte", func(t *testing.T) {
+			ld := &LocalDate{}
+			err := ld.Scan([]byte("2024-05-08"))
+			assert.NoError(t, err)
+
+			assert.Equal(t, NewLocalDate(2024, 5, 8), *ld)
+		})
+
+		t.Run("from invalid string", func(t *testing.T) {
+			for _, from := range []string{"", "foo", "2024-05-08T00:00:00Z", "2024-13-45"} {
+				t.Run(from, func(t *testing.T) {
+					ld := &LocalDate{}
+					err := ld.Scan(from)
+					assert.Error(t, err)
+				})
+			}
+		})
+
+		t.Run("from unsupported type", func(t *testing.T) {
+			ld := &LocalDate{}
+			err := ld.Scan(int64(20240508))
+			assert.EqualError(t, err, "can't scan that type: `20240508`")
+		})
 	})
 
 	t.Run("String()", func(t *testing.T) {

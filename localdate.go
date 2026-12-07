@@ -91,7 +91,9 @@ func (ld LocalDate) ISO() string {
 	return ld.t.Format(isoDateFormat)
 }
 
-// Scan implements sql.Scanner, to convert time.Time column to a LocalDate
+// Scan implements sql.Scanner, to convert a column to a LocalDate. It accepts
+// time.Time (e.g. Postgres DATE) or an ISO date string e.g. "2024-05-08"
+// (e.g. SQLite TEXT).
 func (ld *LocalDate) Scan(src interface{}) error {
 	if src == nil {
 		ld.t = time.Time{}
@@ -102,6 +104,17 @@ func (ld *LocalDate) Scan(src interface{}) error {
 	case time.Time:
 		ld.t = src
 		return nil
+
+	case string:
+		parsed, err := NewLocalDateFromISO(src)
+		if err != nil {
+			return err
+		}
+		*ld = parsed
+		return nil
+
+	case []byte:
+		return ld.Scan(string(src))
 
 	default:
 		return fmt.Errorf("can't scan that type: `%v`", src)
